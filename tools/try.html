@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Try one site</title><style>body,iframe{margin:0;border:0;width:100%;height:100vh;display:block}</style>
+<script src="../engine/looks.js"></script><script src="../engine/pics.js"></script><script src="../engine/sections.js"></script><script src="../engine/own.js"></script><script src="../engine/site-css.js"></script><script src="../engine/kit.js"></script><script src="../engine/fx-background.js"></script><script src="../engine/fx-words.js"></script><script src="../engine/fx-page.js"></script><script src="../engine/fx-more.js"></script><script src="../engine/many.js"></script><script src="../engine/many-words.js"></script><script src="../engine/many-parts.js"></script><script src="../engine/many-page.js"></script><script src="../engine/starts.js"></script><script src="../engine/make.js"></script><script src="../engine/guide.js"></script><script src="../engine/pack.js"></script><script src="../engine/single.js"></script>
+<script>
+// ?kind=product&fx=background:rain,headline:rise&colors=mango&plain=1   used by the tests
+document.querySelector('script').src;const q=new URLSearchParams(location.search);
+addEventListener('DOMContentLoaded',async()=>{for(const k in PICTURES)PICS[k]||(load.base='../');
+  const t0=performance.now(),site=startSite(q.get('kind')||'product');if(q.get('plain'))for(const g in site.fx)site.fx[g]='';if(q.get('colors'))site.colors=q.get('colors');if(q.get('type'))site.type=q.get('type');if(q.get('corners'))site.corners=q.get('corners');if(q.get('design'))site.sections[0].design=+q.get('design');for(const p of(q.get('fx')||'').split(',').filter(Boolean)){const[g,i]=p.split(':');site.fx[g]=i}
+  if(q.get('open'))Object.assign(site.sections[0],{pic:'flower',pics:['cup','ball','key','lamp']});
+  const urls={},set=setFor(site);await Promise.all(picsOf(site).map(async([v,size])=>{const[id,turn]=v.split('/');urls[v]=(await paint(id,set,+turn||0,size)).url}));window.painted=Math.round(performance.now()-t0);
+  const f=document.createElement('iframe');f.srcdoc=previewHTML(site,v=>urls[v]);f.addEventListener('ready',()=>{window.PG=f.contentWindow;PG.GR.start(site.fx);window.site=site;document.title='done'});document.body.append(f)});
+</script>

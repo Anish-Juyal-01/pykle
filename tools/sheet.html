@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Picture check</title><style>body{margin:0;display:grid;grid-template-columns:repeat(var(--n,7),1fr);font:12px sans-serif}figure{margin:0;position:relative}img{width:100%;display:block}figcaption{position:absolute;left:8px;top:6px}</style>
+<script src="../engine/looks.js"></script><script src="../engine/pics.js"></script><script>
+// ?set=storm&ids=a,b&dir=../pics  (dir lets drafts be checked without replacing the real ones)
+const q=new URLSearchParams(location.search),set=setOf(q.get('set')||'lychee'),ids=(q.get('ids')||Object.keys(PICTURES).join()).split(','),dir=q.get('dir')||'pics';
+document.documentElement.style.setProperty('--n',q.get('n')||7);
+addEventListener("DOMContentLoaded",async()=>{for(const[i,id]of ids.entries()){const f=document.createElement('figure');f.style.background=set[['bg','b','c','a'][i%4]];f.style.color=set.ink;f.innerHTML='<figcaption>'+id+'</figcaption>';document.body.append(f);
+  await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/'+dir+'/'+id+'.js';s.onload=ok;s.onerror=ok;document.head.append(s)});if(!PICS[id])continue;
+  const m=new Image();m.src=(await paint(id,set,+q.get('turn')||0)).url;await m.decode();f.append(m)}document.title="done"})
+</script>

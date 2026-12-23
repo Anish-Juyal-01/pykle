@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><title>Picture renderer</title><canvas id="c"></canvas><script type="module">
+import {OBJECTS} from './objects.js';
+const HEAD=`#version 300 es
+precision highp float;precision highp int;uniform vec2 R;uniform float seed;uniform vec4 cam;
+layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
+uint st;float rnd(){st=st*747796405u+2891336453u;uint w=((st>>((st>>28u)+4u))^st)*277803737u;w=(w>>22u)^w;return float(w)/4294967296.;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float cyl(vec3 p,float r,float h,float e){vec2 d=vec2(length(p.xz)-r+e,abs(p.y)-h+e);return min(max(d.x,d.y),0.)+length(max(d,0.))-e;}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 q=p-a,c=b-a;return length(q-c*clamp(dot(q,c)/dot(c,c),0.,1.))-r;}
+float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/max(b,1e-4);}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+vec2 map(vec3 p){`;
+const TAIL=`}
+vec3 nor(vec3 p){vec2 e=vec2(1,-1)*.0012;return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
+vec2 go(vec3 o,vec3 d,float far){float t=.004;for(int i=0;i<150;i++){vec3 p=o+d*t;vec2 h=map(p);if(h.x<.0007+.0002*t)return vec2(t,h.y);t+=h.x*STEP;if(t>far||p.y<-.1||p.y>4.)break;}return vec2(-1);}
+bool hid(vec3 o,vec3 d,float far){float t=.012;for(int i=0;i<90;i++){vec3 p=o+d*t;float h=map(p).x;if(h<.0008)return true;t+=max(h*STEP,.003);if(t>far||p.y<-.1||p.y>4.)break;}return false;}
+vec3 hemi(vec3 n){float u=rnd()*2.-1.,a=rnd()*6.28318,s=sqrt(1.-u*u);return normalize(n+vec3(s*cos(a),s*sin(a),u)*.999);}
+float soft(vec2 p,vec2 b,float e){vec2 q=abs(p)-b;return 1.-smoothstep(0.,e,length(max(q,0.))+min(max(q.x,q.y),0.));}
+float env(vec3 d){float v=.05+.16*smoothstep(-.1,1.,d.y);vec3 k=normalize(vec3(-.62,.72,.52)),x=normalize(cross(k,vec3(0,1,0))),y=cross(x,k);float f=dot(d,k);if(f>0.)v+=3.6*soft(vec2(dot(d,x),dot(d,y))/f,vec2(.34,.3),.06);
+ k=normalize(vec3(.95,.3,.25));x=normalize(cross(k,vec3(0,1,0)));y=cross(x,k);f=dot(d,k);if(f>0.)v+=1.5*soft(vec2(dot(d,x),dot(d,y))/f,vec2(.12,.6),.1);return v;}
+void main(){st=uint(gl_FragCoord.x)*1973u+uint(gl_FragCoord.y)*9277u*3u+uint(seed)*26699u+7u;for(int i=0;i<3;i++)rnd();
+ vec2 uv=((gl_FragCoord.xy+vec2(rnd(),rnd()))/R*2.-1.)*cam.z;vec3 ta=vec3(0,cam.w,0),ro=ta+7.4*vec3(sin(cam.x)*cos(cam.y),sin(cam.y),cos(cam.x)*cos(cam.y));
+ vec3 f=normalize(ta-ro),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);vec3 rd=normalize(f*5.35+r*uv.x+u*uv.y);
+ float w[5];for(int i=0;i<5;i++)w[i]=0.;float sp=0.,al=0.;
+ // the light sits still in the picture while the camera turns
+ mat2 T=rot(-cam.x);vec3 Lp=vec3(-3.4,5.6,4.2);Lp.xz=T*Lp.xz;
+ vec2 h=go(ro,rd,14.);
+ if(h.x>0.){vec3 p=ro+rd*h.x,n=nor(p);int m=int(h.y+.5);al=1.;vec3 L=Lp+(vec3(rnd(),rnd(),rnd())-.5)*2.6;vec3 l=normalize(L-p);float nl=max(dot(n,l),0.);float dif=0.;if(nl>0.&&!hid(p+n*.004,l,8.))dif=.86*nl;
+  vec3 d=hemi(n);vec2 b=go(p+n*.004,d,3.);if(b.x>0.)dif+=.2;else if(d.y<0.)dif+=.3;else dif+=.42+.26*d.y;
+  float F=.045+.95*pow(1.-max(dot(n,-rd),0.),5.);F=min(F,.6);vec3 rf=normalize(reflect(rd,n)+(vec3(rnd(),rnd(),rnd())-.5)*ROUGH);w[m]+=(1.-F)*dif;
+  vec2 g=go(p+n*.006,rf,6.);if(g.x>0.){w[int(g.y+.5)]+=F*.7;}else{vec3 q=rf;q.xz=rot(cam.x)*q.xz;sp+=F*(rf.y<0.?.12:env(q));}
+ }else if(rd.y<0.){vec3 p=ro-rd*ro.y/rd.y;float dd=length(p.xz);if(dd<4.){p.y+=.001;vec3 L=Lp+(vec3(rnd(),rnd(),rnd())-.5)*2.6;float o=0.;if(hid(p,normalize(L-p),8.))o+=.34;if(hid(p,hemi(vec3(0,1,0)),1.6))o+=.42;vec2 q=abs(gl_FragCoord.xy/R*2.-1.);al=o*(1.-smoothstep(1.4,2.5,dd))*(1.-smoothstep(.72,.97,max(q.x,q.y)));}}
+ o0=vec4(w[0],w[1],w[2],w[3]);o1=vec4(w[4],sp,al,1.);}`;
+const N=['a','b','c','ink','bg','light','alpha'];
+window.names=Object.keys(OBJECTS);
+window.render=async(name,S=1000,spp=220)=>{const o=OBJECTS[name],cv=document.createElement('canvas');cv.width=cv.height=8;const gl=cv.getContext('webgl2',{powerPreference:'high-performance'});gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_float_blend');
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(name+': '+gl.getShaderInfoLog(x));return x},P=gl.createProgram();
+ gl.attachShader(P,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}'));
+ gl.attachShader(P,sh(gl.FRAGMENT_SHADER,HEAD+o.src+TAIL.replace(/STEP/g,(o.step||.85).toFixed(2)).replace(/ROUGH/g,(o.rough??.05).toFixed(3))));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(name+': '+gl.getProgramInfoLog(P));gl.useProgram(P);
+ const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);for(let i=0;i<2;i++){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,S,S);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0)}
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.viewport(0,0,S,S);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+ const u=n=>gl.getUniformLocation(P,n),px=new Float32Array(4);gl.uniform2f(u('R'),S,S);gl.uniform4f(u('cam'),...(o.cam||[.3,.2,1,1]));const sd=u('seed');
+ for(let i=0;i<spp;i++){gl.uniform1f(sd,i+1);gl.drawArrays(gl.TRIANGLES,0,3);if(i%6===5){gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,px);await 0}}
+ const get=i=>{const b=new Float32Array(S*S*4);gl.readBuffer(gl.COLOR_ATTACHMENT0+i);gl.readPixels(0,0,S,S,gl.RGBA,gl.FLOAT,b);return b},A=get(0),B=get(1);gl.getExtension('WEBGL_lose_context').loseContext();
+ const out=document.createElement('canvas');out.width=S;out.height=S*7;const x=out.getContext('2d'),im=x.createImageData(S,S*7),D=im.data;
+ for(let c=0;c<7;c++){const s=c<4?A:B,k=c<4?c:c-4;for(let y=0;y<S;y++)for(let q=0;q<S;q++){const v=s[((S-1-y)*S+q)*4+k]/spp,e=(c*S*S+y*S+q)*4;D[e]=D[e+1]=D[e+2]=c===6?v*255:Math.sqrt(Math.min(1,v/1.8))*255;D[e+3]=255}}
+ x.putImageData(im,0,0);const b=await new Promise(r=>out.toBlob(r,'image/webp',.82));return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})};
+</script>

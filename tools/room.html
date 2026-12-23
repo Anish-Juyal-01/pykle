@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8"><title>Room renderer</title><script type="module">
+// The backstage room on the front page. Same materials as the objects: 0 main, 1 soft, 2 band, 3 text, 4 page, 5 a light bulb.
+import {OBJECTS} from './objects.js';
+// name, x, y, z, size, turn. half: half the picture's size at the wall. m: mirror left/right, bottom, top
+const ROOMS={
+ 'room-wide':{W:2000,H:1000,half:[10,5],m:[5.05,1.72,7.1],top:1.2,shelf:[8.35,2.3],put:[
+  ['vase',-6.95,5.72,.62,.72,.3],['speaker',-8.85,5.72,.62,.7,.4],['books',-6.95,3.86,.62,.68,.5],['teapot',-8.85,3.86,.62,.66,.2],
+  ['flower',6.95,5.72,.62,.74,-.2],['bottle',8.8,5.72,.62,.7,-.2],['bowls',6.95,3.86,.62,.68,.2],['record',8.85,3.86,.62,.68,1.1],
+  ['umbrella',-6.1,1.2,2.1,1.,.2],['lamp',-8.5,1.2,1.9,1.05,.3],['boot',6.15,1.2,2.2,.9,-.35],['tree',8.4,1.2,1.9,1.05,-.2],['cup',-3.7,1.2,2.5,.4,.3],['glasses',3.1,1.2,2.6,.44,-.3]]},
+ 'room-tall':{W:1080,H:1400,half:[5.4,7],m:[2.65,3.1,8.9],top:1.75,shelf:[0,0],put:[
+  ['umbrella',-2.05,1.75,1.9,.72,.2],['books',-.45,1.75,2.2,.42,.5],['cup',.75,1.75,2.7,.4,.3],['vase',2.1,1.75,1.9,.72,-.2],['lamp',-4.2,1.75,1.8,.9,.3],['tree',4.2,1.75,1.8,.9,-.2]]},
+ 'xmas-wide':{W:2000,H:1000,half:[10,5],m:[5.05,1.72,7.1],top:1.2,shelf:[8.35,2.3],put:[
+  ['vase',-6.95,5.72,.62,.72,.3],['speaker',-8.85,5.72,.62,.7,.4],['books',-6.95,3.86,.62,.68,.5],['gift',-8.85,3.86,.62,.72,.5],
+  ['flower',6.95,5.72,.62,.74,-.2],['snowman',8.8,5.72,.62,.66,.45],['gift',6.95,3.86,.62,.62,-.5],['record',8.85,3.86,.62,.68,1.1],
+  ['umbrella',-6.1,1.2,2.1,1.,.2],['gift',-8.05,1.2,1.7,.98,.45],['fir',6.72,1.2,1.7,1.,.45],['boot',8.75,1.2,2.2,.9,-.35],['cup',-3.7,1.2,2.5,.4,.3],['glasses',3.1,1.2,2.6,.44,-.3],['santa',5.12,7.52,.42,.62,-.1]]},
+ 'xmas-tall':{W:1080,H:1400,half:[5.4,7],m:[2.65,3.1,8.9],top:1.75,shelf:[0,0],put:[
+  ['gift',-2.05,1.75,1.9,.66,.5],['books',-.45,1.75,2.2,.42,.5],['cup',.75,1.75,2.7,.4,.3],['fir',2.15,1.75,1.8,.78,.3],['lamp',-4.2,1.75,1.8,.9,.3],['tree',4.2,1.75,1.8,.9,-.2],['santa',2.6,9.32,.42,.5,-.1]]},
+ // Shelves of framed designs. frames: middle x, bottom y, half width, half height of the opening. ledges: y, half width
+ 'shelf-wide':{W:2000,H:1500,half:[10,7.5],frames:[-5.95,0,5.95].flatMap(x=>[[x,7.2,2.16,1.4],[x,2.35,2.16,1.4]]),ledges:[[6.9,9.3],[2.05,9.3]],put:[
+  ['cup',-2.98,6.99,.75,.44,.4],['vase',2.98,6.99,.7,.56,.2],['flower',-8.85,6.99,.62,.5,.3],['key',8.8,6.99,.7,.48,-.2],['books',-2.98,2.14,.75,.46,.5],['speaker',2.98,2.14,.7,.5,-.3],['boot',-8.8,2.14,.7,.46,.4],['tree',8.8,2.14,.7,.52,-.2]]},
+ 'shelf-tall':{W:900,H:1500,half:[4.5,7.5],frames:[[0,4.75,3.72,2.42]],ledges:[[4.45,4.25],[.95,4.25]],put:[
+  ['umbrella',-3.05,1.04,.75,.78,.2],['cup',-1.1,1.04,.85,.5,.4],['books',.95,1.04,.75,.62,.5],['flower',3.05,1.04,.7,.78,-.2]]}};
+const HEAD=`#version 300 es
+precision highp float;precision highp int;uniform vec2 R;uniform float seed;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
+uint st;float rnd(){st=st*747796405u+2891336453u;uint w=((st>>((st>>28u)+4u))^st)*277803737u;w=(w>>22u)^w;return float(w)/4294967296.;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec2 U(vec2 a,vec2 b){return a.x<b.x?a:b;}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float cyl(vec3 p,float r,float h,float e){vec2 d=vec2(length(p.xz)-r+e,abs(p.y)-h+e);return min(max(d.x,d.y),0.)+length(max(d,0.))-e;}
+float cap(vec3 p,vec3 a,vec3 b,float r){vec3 q=p-a,c=b-a;return length(q-c*clamp(dot(q,c)/dot(c,c),0.,1.))-r;}
+float ell(vec3 p,vec3 r){float a=length(p/r),b=length(p/(r*r));return a*(a-1.)/max(b,1e-4);}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+`;
+const f=n=>Number(n).toFixed(4);
+const scene=r=>{const used=[...new Set(r.put.map(p=>p[0]))],[mx,y0,y1]=r.m||[1,1,3],F=r.frames,cy=(y0+y1)/2,hy=(y1-y0)/2,top=r.top,nx=Math.round(mx*2/.85),ny=Math.round(hy*2/.85);
+ const B=[];for(let i=0;i<=nx;i++)B.push([-mx-.27+(mx*2+.54)*i/nx,y1+.27]);for(let i=0;i<ny;i++)for(const s of[-1,1])B.push([s*(mx+.27),y0+.1+(y1+.17-y0)*i/ny]);if(F){B.length=0;for(const[x,y,w,h]of F)for(const k of[-.5,0,.5])B.push([x+w*k,y+2*h+.52])}r.B=B;
+ return HEAD+used.map(n=>`vec2 o_${n}(vec3 p){${OBJECTS[n].src}}\n`).join('')+`
+const vec2 BU[${B.length}]=vec2[](${B.map(b=>`vec2(${f(b[0])},${f(b[1])})`).join()});
+vec2 map(vec3 p){
+ float rib=.09*sqrt(abs(cos(p.x*5.2)));vec2 o=vec2((p.z-rib)*.75,2.);
+ ${F?`vec3 q;float fr;
+ ${r.ledges.map(([y,w])=>`o=U(o,vec2(box(p-vec3(0,${f(y)},.62),vec3(${f(w)},.09,.62),.05),1.));`).join('')}
+ ${F.map(([x,y,w,h])=>`q=p-vec3(${f(x)},${f(y+h)},.2);if(abs(q.x)<${f(w+.7)}&&abs(q.y)<${f(h+1.1)}){fr=box(q,vec3(${f(w+.2)},${f(h+.2)},.24),.08);fr=max(fr,-box(q-vec3(0,0,.3),vec3(${f(w)},${f(h)},.3),.03));o=U(o,vec2(fr,0.));o=U(o,vec2(box(q-vec3(0,0,.02),vec3(${f(w+.05)},${f(h+.05)},.06),.01),4.));
+  q.y-=${f(h+.62)};o=U(o,vec2(cyl((q-vec3(0,0,.62)).yxz,.13,${f(w*.62)},.05),1.));for(float k=-1.;k<2.;k+=2.)o=U(o,vec2(cap(q,vec3(k*.5,-.1,-.2),vec3(k*.5,.02,.6),.035),3.));o=U(o,vec2(cap(q,vec3(-${f(w*.54)},-.1,.66),vec3(${f(w*.54)},-.1,.66),.07),5.));}else o.x=min(o.x,max(max(abs(q.x)-${f(w+.4)},abs(q.y)-${f(h+.85)}),.12));`).join('')}`:` vec3 q=p-vec3(0,${f(cy)},.16);float fr=box(q,vec3(${f(mx+.54)},${f(hy+.54)},.2),.16);fr=max(fr,-box(q-vec3(0,0,.2),vec3(${f(mx)},${f(hy)},.3),.12));o=U(o,vec2(fr,1.));
+ o=U(o,vec2(box(q-vec3(0,0,-.05),vec3(${f(mx+.1)},${f(hy+.1)},.08),.01),4.));
+ o=U(o,vec2(box(p-vec3(0,${f(top-.24)},1.95),vec3(30,.24,2.15),.12),0.));o=U(o,vec2(box(p-vec3(0,${f(top-2.6)},1.7),vec3(30,2.2,1.7),.05),0.));`}
+ ${r.shelf?.[1]?`for(int i=0;i<2;i++){float y=i==0?3.77:5.63;o=U(o,vec2(box(vec3(abs(p.x)-${f(r.shelf[0])},p.y-y,p.z-.62),vec3(${f(r.shelf[1])},.085,.62),.05),1.));}`:''}
+ ${F?'':`float e=1e3;for(int i=0;i<${B.length};i++)e=min(e,length(p-vec3(BU[i],.5))-.18);o=U(o,vec2(e,5.));`}
+ ${r.put.map(([n,x,y,z,s,t])=>`{vec3 c=p-vec3(${f(x)},${f(y)},${f(z)});float g=length(c-vec3(0,${f(s*1.05)},0))-${f(s*1.75)};if(g>.25){o.x=min(o.x,g);}else{c.xz*=rot(${f(t-(OBJECTS[n].cam?.[0]||0))});vec2 h=o_${n}(c/${f(s)});o=U(o,vec2(h.x*${f(s*(OBJECTS[n].step||.85))},h.y));}}`).join('\n ')}
+ return o;}
+vec3 nor(vec3 p){vec2 e=vec2(1,-1)*.0015;return normalize(e.xyy*map(p+e.xyy).x+e.yyx*map(p+e.yyx).x+e.yxy*map(p+e.yxy).x+e.xxx*map(p+e.xxx).x);}
+vec2 go(vec3 o,vec3 d,float far){float t=.004;for(int i=0;i<170;i++){vec3 p=o+d*t;vec2 h=map(p);if(h.x<.0008+.0002*t)return vec2(t,h.y);t+=h.x;if(t>far||p.z>9.||p.y>18.)break;}return vec2(-1);}
+bool hid(vec3 o,vec3 d,float far){float t=.02;for(int i=0;i<80;i++){float h=map(o+d*t).x;if(h<.0012)return true;t+=max(h,.006);if(t>far)break;}return false;}
+vec3 hemi(vec3 n){float u=rnd()*2.-1.,a=rnd()*6.28318,s=sqrt(1.-u*u);return normalize(n+vec3(s*cos(a),s*sin(a),u)*.999);}
+float env(vec3 d){float v=.15+.2*max(d.y,0.);vec3 k=normalize(vec3(-.5,.62,.75));v+=2.6*smoothstep(.93,.97,dot(d,k));return v;}
+// light reaching a point: x from the room, y from the bulbs
+vec2 lit(vec3 p,vec3 n){vec2 s=vec2(0);vec3 l=vec3(-10.,15.,8.)+(vec3(rnd(),rnd(),rnd())-.5)*5.-p;float L=length(l);l/=L;float c=dot(n,l);if(c>0.&&!hid(p+n*.006,l,16.))s.x+=${F?'.26':'.5'}*c;
+ vec3 b=vec3(BU[int(rnd()*${f(B.length)})],${F?'.95':'1.'});l=b-p;L=length(l);l/=L;c=dot(n,l);if(c>0.&&!hid(p+n*.006,l,L-.4))s.y+=c*${f(B.length*(F?.42:.15))}/(L*L+.5);return s;}
+void main(){st=uint(gl_FragCoord.x)*1973u+uint(gl_FragCoord.y)*9277u*3u+uint(seed)*26699u+7u;for(int i=0;i<3;i++)rnd();
+ vec2 uv=(gl_FragCoord.xy+vec2(rnd(),rnd()))/R*2.-1.;vec3 ro=vec3(0,${f(r.half[1]*1.12)},17.),rd=normalize(vec3(uv.x*${f(r.half[0])},${f(r.half[1])}+uv.y*${f(r.half[1])},.36)-ro);ro+=rd*(8.5-ro.z)/rd.z;
+ float w[5];for(int i=0;i<5;i++)w[i]=0.;float sp=0.,z=0.,all=0.,bul=0.;vec2 h=go(ro,rd,30.);
+ if(h.x>0.){vec3 p=ro+rd*h.x;z=p.z;int m=int(h.y+.5);if(m==5){sp=1.7;all=bul=1.7;}else{vec3 n=nor(p);vec2 dif=lit(p,n);vec3 o=p,nn=n;float th=1.;
+  for(int k=0;k<3;k++){vec3 d=hemi(nn);vec2 b=go(o+nn*.006,d,14.);if(b.x<0.){dif.x+=th*env(d)${F?'*.6':''};break;}if(b.y>4.5)break;o+=nn*.006+d*b.x;nn=nor(o);th*=.52;dif+=th*lit(o,nn);}
+  dif=min(dif,vec2(3.));float F=.04+.96*pow(1.-max(dot(n,-rd),0.),5.);F=min(F,.5)*(m==2?.35:1.);w[m]=(1.-F)*(dif.x+dif.y);all=w[m];bul=(1.-F)*dif.y;
+  vec3 rf=normalize(reflect(rd,n)+(vec3(rnd(),rnd(),rnd())-.5)*(m==2?.5:.09));vec2 g=go(p+n*.008,rf,12.);
+  if(g.x<0.){float e=F*env(rf);sp+=e;all+=e;}else if(g.y>4.5){sp+=F*5.;all+=F*5.;bul+=F*5.;}else{w[int(g.y+.5)]+=F*.6;all+=F*.6;}}}
+ o0=vec4(w[0],w[1],w[2],w[3]);o1=vec4(w[4],min(sp,2.),bul,z);}`};
+window.names=Object.keys(ROOMS);
+window.render=async(name,scale=1,spp=200)=>{const r=ROOMS[name],S=scale>8?1:scale,W=Math.round(r.W*S),H=Math.round(r.H*S),src=scene(r),cv=document.createElement('canvas');cv.width=cv.height=8;const gl=cv.getContext('webgl2',{powerPreference:'high-performance'});gl.getExtension('EXT_color_buffer_float');gl.getExtension('EXT_float_blend');
+ const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x},P=gl.createProgram();
+ gl.attachShader(P,sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}'));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,src));gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));gl.useProgram(P);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,gl.createFramebuffer());for(let i=0;i<2;i++){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,W,H);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0)}
+ gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.enable(gl.SCISSOR_TEST);
+ gl.uniform2f(gl.getUniformLocation(P,'R'),W,H);const sd=gl.getUniformLocation(P,'seed'),px=new Float32Array(4),T=Math.ceil(H/4);
+ // small strips, so the graphics card never freezes the computer
+ for(let i=0;i<spp;i++){gl.uniform1f(sd,i+1);for(let k=0;k<4;k++){gl.scissor(0,k*T,W,T);gl.drawArrays(gl.TRIANGLES,0,3);gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.readPixels(0,0,1,1,gl.RGBA,gl.FLOAT,px)}await 0}
+ const get=i=>{const b=new Float32Array(W*H*4);gl.readBuffer(gl.COLOR_ATTACHMENT0+i);gl.readPixels(0,0,W,H,gl.RGBA,gl.FLOAT,b);return b},A=get(0),B=get(1);gl.getExtension('WEBGL_lose_context').loseContext();
+ // Two columns, four rows: main soft / band text / page light / share of bulbs, depth
+ const out=document.createElement('canvas');out.width=W*2;out.height=H*4;const x=out.getContext('2d'),im=x.createImageData(W*2,H*4),D=im.data;
+ for(let c=0;c<8;c++){const s=c<4?A:B,k=c%4,ox=(c%2)*W,oy=(c>>1)*H;for(let y=0;y<H;y++)for(let q=0;q<W;q++){const j=((H-1-y)*W+q)*4,v=s[j+k]/spp,e=((oy+y)*W*2+ox+q)*4;let u;
+  if(c===6){const t=(A[j]+A[j+1]+A[j+2]+A[j+3]+B[j]+B[j+1])/spp;u=Math.min(1,v/Math.max(t,.001))}else if(c===7)u=Math.min(1,v/5);else u=Math.sqrt(Math.min(1,v/1.8));D[e]=D[e+1]=D[e+2]=u*255;D[e+3]=255}}
+ x.putImageData(im,0,0);const b=await new Promise(r=>out.toBlob(r,'image/webp',.84));return new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})};
+</script>
