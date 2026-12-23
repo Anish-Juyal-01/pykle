@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pykle, look 3: Lights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Stencil:opsz,wght@10..72,700..900&display=block">
+<style>
+:root{--ink:#08090b;--desk:#1a1b1f}
+*{box-sizing:border-box;margin:0}
+html,body{overflow:clip}
+body{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto auto;background:var(--ink);color:#f3f2ee;font:500 17px/1.42 Barlow,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#stage{position:relative;overflow:hidden}#wall{position:absolute;inset:0;width:100%;height:100%}h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#board{position:absolute;right:5vw;top:13%;width:45vw;height:74%}#site{height:100%;filter:brightness(var(--lit,.1))}
+#line{background:var(--desk);display:flex;gap:26px;align-items:baseline;padding:15px 4vw 0}#line b{font:900 28px/1 "Big Shoulders Stencil",sans-serif;letter-spacing:.005em}#say{color:#c8c7c1}
+#desk{background:var(--desk);color:#f3f2ee;display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(150px,1.1fr);padding:12px 4vw calc(16px + env(safe-area-inset-bottom));gap:0 14px}
+.ch{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px;align-items:center;border-left:1px solid #ffffff1f;padding-left:14px}
+.ch input{grid-row:1/4;appearance:none;-webkit-appearance:none;writing-mode:vertical-lr;direction:rtl;width:52px;height:132px;margin:0;cursor:ns-resize;background:linear-gradient(90deg,#0000 24px,#000 24px 28px,#0000 28px),repeating-linear-gradient(#0000 0 12px,#ffffff2b 12px 13px)}
+.ch input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:26px;border-radius:3px;border:0;background:linear-gradient(#0000 11px,#0009 11px 14px,#0000 14px),var(--c);box-shadow:0 5px 7px #0008,inset 0 2px #ffffff59,inset 0 -3px #00000038}
+.ch input::-moz-range-thumb{width:44px;height:26px;border-radius:3px;border:0;background:linear-gradient(#0000 11px,#0009 11px 14px,#0000 14px),var(--c);box-shadow:0 5px 7px #0008}.ch input:focus-visible{outline-offset:-2px}
+.ch b{align-self:end;font-size:16px;font-weight:600;color:#bdbdb8}.ch output{font-size:20px;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis}.ch div{align-self:start;display:flex;gap:4px;margin-top:4px}.ch div button{width:36px;height:34px;border-radius:3px;background:#ffffff1a;font-size:17px;line-height:1}.ch div button:hover{background:#ffffff33}
+#master{border-left:1px solid #ffffff1f;padding-left:18px;display:flex;flex-direction:column;justify-content:space-between}#mood{font-size:15px;line-height:1.3;color:#bdbdb8}#mood b{display:block;font-size:20px;color:#fff}#meter{display:flex;gap:3px;height:12px}#meter i{flex:1;background:#ffffff24}#meter i.on{background:#fff}#meter i.hot{background:#ff4f3f}
+#live{background:#f3f2ee;color:var(--ink);font-weight:700;font-size:18px;padding:13px;border-radius:3px}
+@media(max-width:760px){#board{left:16px;right:16px;width:auto;top:38%;height:57%}#line{display:block;padding:11px 14px 0}#line b{font-size:23px}#say{font-size:14px;margin-top:3px}#desk{grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 8px calc(10px + env(safe-area-inset-bottom));gap:9px 4px}.ch{grid-template-columns:minmax(0,1fr);justify-items:center;border:0;padding:0;text-align:center}.ch input{grid-row:auto;height:96px}.ch b{font-size:12px}.ch output{font-size:14px}.ch div button{width:26px;height:30px}#master{grid-column:1/-1;border:0;padding:0 8px;flex-direction:row;align-items:center;gap:14px}#meter{flex:1}#live{padding:11px 18px;white-space:nowrap}#mood{display:none}}
+</style></head><body>
+<main id="stage"><canvas id="wall"></canvas><h1>Set the mood.</h1><div id="board"><div id="site"></div></div></main>
+<div id="line"><b>Pykle</b><p id="say" role="status">Every choice has a fader. Push it up and your page wakes. Pull it down and it goes quiet.</p></div>
+<section id="desk" aria-label="Choices"></section>
+<script src="site.js"></script>
+<script>
+const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches,site=Sample($('#site'));
+// Six lights in three opposite pairs. Any pair adds up to white, the way stage light mixes.
+const HUE=['#ff3524','#1fd454','#2f49ff','#00c6dc','#e9229f','#ffcf0a'],level=[0,0,0,0,0,0],goal=[1,.85,1,.9,.6,.9],pickd=[1,0,0,0,0,0];
+const wall=$('#wall'),w=wall.getContext('2d'),beam=document.createElement('canvas'),o=beam.getContext('2d'),mask=document.createElement('canvas'),m=mask.getContext('2d');let W=0,H=0;
+// The mask holds everything that blocks light: the words and the page
+function build(){const d=Math.min(devicePixelRatio,1.5),s=$('#stage').getBoundingClientRect(),b=$('#board').getBoundingClientRect();W=Math.round(s.width*d);H=Math.round(s.height*d);for(const c of[wall,beam,mask])c.width=W,c.height=H;const phone=s.width<=760,f=phone?Math.min(W*.25,H*.19):Math.min(W*.154,H*.42);
+  m.font=`900 ${f}px "Big Shoulders Stencil",sans-serif`;m.letterSpacing=-f*.012+'px';const x=phone?16*d:W*.043,y=phone?f*.98:H*.5-f*.08;m.fillText('Set the',x,y);m.fillText('mood.',x,y+f*.84);m.fillRect((b.left-s.left)*d,(b.top-s.top)*d,b.width*d,b.height*d)}
+$('#desk').innerHTML=SLOTS.map((s,i)=>`<div class="ch" style="--c:${HUE[i]}"><input type="range" min="0" max="100" value="0" data-i="${i}" aria-label="${s}, how much"><b>${s}</b><output>${SETS[s][pickd[i]][0]}</output><div><button data-i="${i}" data-d="-1" aria-label="Previous ${s.toLowerCase()}">‹</button><button data-i="${i}" data-d="1" aria-label="Next ${s.toLowerCase()}">›</button></div></div>`).join('')+'<div id="master"><p id="mood"><b></b></p><div id="meter" aria-hidden="true">'+'<i></i>'.repeat(12)+'</div><button id="live">Go live</button></div>';
+const inputs=[...document.querySelectorAll('.ch input')],outs=[...document.querySelectorAll('.ch output')],bars=[...document.querySelectorAll('#meter i')];
+function put(i,v){level[i]=v;inputs[i].value=v*100;site.level(SLOTS[i],v);const all=level.reduce((a,b)=>a+b)/6*12;bars.forEach((b,n)=>{b.classList.toggle('on',n<all-.4);b.classList.toggle('hot',n>10&&n<all-.4)});
+  $('#site').style.setProperty('--lit',Math.min(1,.07+all/9).toFixed(3));$('#mood').innerHTML=all<2?'<b>Dark</b>Bring something up.':all<6?'<b>Calm</b>Good for reading.':all<11?'<b>Lively</b>One thing leads. Good.':'<b>Loud</b>Try pulling one down.'}
+// The faders move by themselves, the way a lighting desk recalls a scene
+const runs={};function glide(i,to,ms,wait=0){cancelAnimationFrame(runs[i]);if(still)return put(i,to);const from=level[i],t0=performance.now()+wait,f=t=>{const k=Math.max(0,Math.min(1,(t-t0)/ms)),e=k<.5?4*k**3:1-(-2*k+2)**3/2;put(i,from+(to-from)*e);if(k<1)runs[i]=requestAnimationFrame(f)};runs[i]=requestAnimationFrame(f)}
+$('#desk').addEventListener('input',e=>{const i=+e.target.dataset.i;cancelAnimationFrame(runs[i]);put(i,e.target.value/100)});
+$('#desk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='live'){$('#say').textContent='In the real thing, this downloads your finished site.';return}
+  const i=+b.dataset.i,s=SLOTS[i],n=SETS[s].length,back=Math.max(level[i],.55);pickd[i]=(pickd[i]+ +b.dataset.d+n)%n;outs[i].textContent=SETS[s][pickd[i]][0];
+  if(i===0||still){site.set(s,pickd[i],true);put(i,back);return}glide(i,0,260);setTimeout(()=>{site.set(s,pickd[i],true);put(i,0);glide(i,back,s==='Headline'?1100:700)},still?0:290)});
+let mx=0,my=0,sx=0,sy=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
+let last=0;const tick=t=>{requestAnimationFrame(tick);const dt=Math.min(.05,(t-last)/1000),g=1-Math.exp(-dt*2.4);last=t;if(!W)return;sx+=(mx-sx)*g;sy+=(my-sy)*g;const time=still?0:t/1000,phone=innerWidth<=760,R=phone?H*.43:W*.335;
+  w.globalCompositeOperation='source-over';w.fillStyle='#08090b';w.fillRect(0,0,W,H);w.globalCompositeOperation='lighter';
+  for(let i=0;i<6;i++){const v=level[i];if(v<.004)continue;const a=i/6*Math.PI*2-2.2,out=1+(1-v)*1.1,x=W*.5+Math.cos(a+Math.sin(time*.23+i)*.07)*W*(phone?.3:.185)*out+sx*W*.03,y=H*.5+Math.sin(a+Math.sin(time*.19+i*2)*.07)*H*.27*out+sy*H*.05,k=1.075;
+    o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='source-over';o.clearRect(0,0,W,H);const r=R*(.82+.18*v),q=o.createRadialGradient(x,y,r*.965,x,y,r);q.addColorStop(0,HUE[i]);q.addColorStop(1,HUE[i]+'00');o.fillStyle=q;o.beginPath();o.arc(x,y,r,0,7);o.fill();
+    o.globalCompositeOperation='destination-out';o.setTransform(k,0,0,k,x*(1-k),y*(1-k));o.drawImage(mask,0,0);w.globalAlpha=v;w.drawImage(beam,0,0)}
+  w.globalAlpha=1;w.globalCompositeOperation='source-over';w.drawImage(mask,0,0)};
+build();new ResizeObserver(build).observe($('#stage'));requestAnimationFrame(tick);
+SLOTS.forEach((s,i)=>site.set(s,pickd[i],true));SLOTS.forEach((s,i)=>put(i,0));const face=document.fonts.load('900 80px "Big Shoulders Stencil"');face.then(build);Promise.race([face,new Promise(r=>setTimeout(r,1500))]).then(()=>{build();goal.forEach((g,i)=>glide(i,g,i===2?1300:950,250+i*300))});
+</script></body></html>

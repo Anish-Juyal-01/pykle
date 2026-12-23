@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pykle, look 1: Cloth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=block">
+<style>
+:root{--green:#00b94b;--black:#0b0f0c}
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--black);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#stage{position:relative;overflow:hidden}#site{position:absolute;inset:0}#cloths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hello{position:absolute;left:5vw;top:47%;translate:0 -50%;width:min(88vw,1180px);color:var(--black);pointer-events:none}
+h1{font-size:clamp(43px,min(9.6vw,18.5vh),158px);font-weight:850;font-stretch:118%;line-height:.92;letter-spacing:-.05em;text-wrap:balance}
+#hello p{margin-top:1.3em;font-size:clamp(16px,1.5vw,22px);font-weight:560;max-width:34ch}#hello span{display:inline-block}
+.tag{position:absolute;display:grid;place-items:center;color:var(--black);font-weight:750;font-stretch:112%;font-size:clamp(14px,1.5vw,22px);letter-spacing:-.02em;opacity:0;visibility:hidden}.tag.on{opacity:1;visibility:visible;transition:opacity .25s}.tag.up{opacity:0;transition-delay:0s}.tag:hover{text-decoration:underline;text-underline-offset:.25em;text-decoration-thickness:2px}.tag:focus-visible{outline-color:var(--black)}
+#dock{position:relative;display:grid;grid-template-columns:minmax(190px,250px) minmax(0,1fr) auto;align-items:center;gap:14px 26px;padding:16px 22px 0}
+#brand b{font-size:23px;font-weight:800;font-stretch:118%;letter-spacing:-.045em}#guide{margin-top:3px;font-size:15px;line-height:1.3;color:#c9d2cb;min-height:2.6em}
+#options{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:3px}
+#options button{flex:0 1 132px;min-width:86px;text-align:left;font-size:14px}#options .box{display:block;height:62px;border-radius:5px;overflow:hidden;background:#1d2420;color:#fff;outline:0 solid #fff;transition:outline-width .12s}#options button:hover .box{outline-width:2px}#options [aria-pressed=true] .box{outline-width:3px}#options em{font-style:normal;display:block;padding-top:6px}
+#live{background:#fff;color:var(--black);font-weight:750;font-size:17px;padding:17px 24px;border-radius:5px;white-space:nowrap}#live:active{translate:0 1px}
+#slots{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:0 -22px}
+#slots button{display:flex;justify-content:space-between;gap:8px;text-align:left;padding:13px 16px calc(13px + env(safe-area-inset-bottom));background:#1d2420;transition:background .35s,color .35s;font-size:15px}#slots b{font-weight:700}#slots span{color:#aab5ad;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#slots .todo{background:var(--green);color:var(--black)}#slots .todo span{color:var(--black)}#slots [aria-selected=true]{box-shadow:inset 0 4px #fff}body.blue{--green:#2f62ff}body.blue #slots .todo,body.blue #slots .todo span,body.blue .tag{color:#fff}
+@media(max-width:760px){#dock{grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;padding:12px 14px 0}#options{grid-column:1/-1;grid-row:2;margin:0 -14px;padding-inline:14px}#options button{flex:0 0 96px}#options .box{height:52px}#live{padding:13px 17px;font-size:15px}#guide{font-size:14px}#slots{margin:0 -14px;grid-template-columns:repeat(3,minmax(0,1fr))}#slots button{padding:10px 12px}#slots span{display:none}#hello{left:20px;top:51%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main id="stage"><div id="site"></div><canvas id="cloths"></canvas>
+<div id="hello"><h1>Everything green is yours to choose.</h1><p>Pick a set of colors and this cloth comes down. Your website is behind it.</p></div></main>
+<section id="dock" aria-label="Choices"><div id="brand"><b>Pykle</b><p id="guide" role="status">Six things to choose. Start with the colors.</p></div>
+<div id="options" role="group"></div><button id="live">Go live</button><div id="slots" role="tablist" aria-label="What to choose"></div></section>
+<script src="site.js"></script>
+<script>
+const $=s=>document.querySelector(s),stage=$('#stage'),cv=$('#cloths'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const site=Sample($('#site')),picked={},cloths={},ptr={x:-999,y:-999,vx:0,vy:0};let slot='Colors',blue=false,t=0;
+const gl=cv.getContext('webgl',{alpha:true,antialias:true}),DPR=Math.min(devicePixelRatio,2);
+const prog=gl.createProgram();for(const[type,src]of[[gl.VERTEX_SHADER,'attribute vec3 p,n;uniform vec2 s;varying vec3 N;varying vec2 q;void main(){N=n;q=p.xy;gl_Position=vec4(p.x/s.x*2.-1.,1.-p.y/s.y*2.,0,1);}'],
+  [gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 N;varying vec2 q;uniform vec3 lo,mid,hi;void main(){vec3 n=normalize(N);n*=sign(n.z+.0001);float d=dot(n,normalize(vec3(-.62,-.38,.68)));float w=sin(q.x*2.1)*sin(q.y*2.1)*.012;vec3 c=mix(lo,mid,smoothstep(-.35,.62,d));c=mix(c,hi,smoothstep(.66,1.,d)*.85);gl_FragColor=vec4(c+w,1);}']]){const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);gl.attachShader(prog,o)}
+gl.linkProgram(prog);gl.useProgram(prog);const U=n=>gl.getUniformLocation(prog,n),aP=gl.getAttribLocation(prog,'p'),aN=gl.getAttribLocation(prog,'n');
+const rgb=(n,...c)=>gl.uniform3f(U(n),...c.map(v=>v/255)),paint=()=>blue?(rgb('lo',14,36,150),rgb('mid',47,98,255),rgb('hi',142,174,255)):(rgb('lo',0,112,48),rgb('mid',0,187,76),rgb('hi',104,238,146));
+
+const vb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,1,3,2]),gl.STATIC_DRAW);
+const mesh=(v,b,i,n)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,v,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.enableVertexAttribArray(aP);gl.enableVertexAttribArray(aN);gl.vertexAttribPointer(aP,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aN,3,gl.FLOAT,false,24,12);gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,0)};
+const rect=(x,y,w,h)=>mesh(new Float32Array([x,y,0,0,0,1,x+w,y,0,0,0,1,x,y+h,0,0,0,1,x+w,y+h,0,0,0,1]),vb,ib,6);
+// A sheet of points joined by threads and clipped along its top edge. Wider than its space, so it hangs in folds.
+class Cloth{
+  constructor(r,sx,sy,every){const nx=this.nx=Math.max(8,Math.round(r.w/sx)),ny=this.ny=Math.max(4,Math.round(r.h/sy)),n=(nx+1)*(ny+1);this.r=r;this.fall=0;
+    for(const k of['x','y','z','px','py','pz'])this[k]=new Float32Array(n);const dx=r.w/nx,dy=r.h/ny,folds=Math.max(2,r.w/(sx*8.5)),amp=sx*1.15,c=this.clips=Math.max(1,Math.round(nx/every));this.lx=dx*1.16;this.ly=dy*.95;this.top=[];
+    for(let j=0,k=0;j<=ny;j++)for(let i=0;i<=nx;i++,k++){const u=i/nx,sag=Math.abs(Math.sin(u*c*Math.PI))*Math.min(11,r.w/c*.09);this.x[k]=this.px[k]=r.x+i*dx;this.y[k]=this.py[k]=r.y+sag+j*dy;this.z[k]=this.pz[k]=Math.sin(u*folds*6.283+Math.sin(u*7)*1.4)*amp*(1+.5*j/ny);if(!j)this.top.push([this.x[k],this.y[k],this.z[k]*.6,0])}
+    this.v=new Float32Array(n*6);const ix=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;ix.push(a,a+1,a+nx+1,a+1,a+nx+2,a+nx+1)}this.count=ix.length;this.vb=gl.createBuffer();this.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ix),gl.STATIC_DRAW)}
+  drop(){this.fall=t||1e-6;this.top.forEach((p,i)=>p[3]=t+i/this.nx*.3)}
+  step(dt){const{nx,ny,x,y,z,px,py,pz,lx,ly}=this,g=(this.fall?3300:1500)*dt*dt,damp=this.fall?.992:.972,W=nx+1,near=!this.fall&&ptr.x>-900,lift=this.lift?1:0;
+    for(let k=0,j=0;j<=ny;j++)for(let i=0;i<=nx;i++,k++){let vx=(x[k]-px[k])*damp,vy=(y[k]-py[k])*damp,vz=(z[k]-pz[k])*damp;px[k]=x[k];py[k]=y[k];pz[k]=z[k];
+      const wind=Math.sin(t*.9+x[k]*.007+j*.12)*Math.sin(t*.53+x[k]*.003)*46*dt*dt*(j/ny);vz+=wind*2.4;vx+=wind*.5;
+      if(near){const a=x[k]-ptr.x,b=y[k]-ptr.y,d=a*a+b*b;if(d<16900){const f=1-d/16900;vx+=ptr.vx*.035*f;vz-=Math.min(30,Math.abs(ptr.vx)+Math.abs(ptr.vy))*.06*f}}
+      if(lift)vy-=g*1.9*(j/ny)**2;
+      x[k]+=vx;y[k]+=vy+g;z[k]+=vz;if(lift&&y[k]<this.r.y+4){y[k]=this.r.y+4;py[k]=y[k]}}
+    const pin=()=>{for(let i=0;i<=nx;i++){const p=this.top[i];if(!p[3]||t<p[3]){x[i]=p[0];y[i]=p[1];z[i]=p[2]}}};
+    const pull=(a,b,l)=>{const dx=x[b]-x[a],dy=y[b]-y[a],dz=z[b]-z[a],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1,f=(d-l)/d*.5;x[a]+=dx*f;y[a]+=dy*f;z[a]+=dz*f;x[b]-=dx*f;y[b]-=dy*f;z[b]-=dz*f};
+    for(let n=0;n<7;n++){for(let j=0,k=0;j<=ny;j++)for(let i=0;i<=nx;i++,k++){if(i<nx)pull(k,k+1,lx);if(j<ny)pull(k,k+W,ly)}pin()}}
+  draw(){const{nx,ny,x,y,z,v}=this,W=nx+1;
+    for(let j=0,k=0;j<=ny;j++)for(let i=0;i<=nx;i++,k++){const l=i?k-1:k,r=i<nx?k+1:k,u=j?k-W:k,d=j<ny?k+W:k,ax=x[r]-x[l],ay=y[r]-y[l],az=z[r]-z[l],bx=x[d]-x[u],by=y[d]-y[u],bz=z[d]-z[u];
+      v.set([x[k],y[k],z[k],ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx],k*6)}
+    const g=this.fall?t-this.fall:0,R=this.r;if(g<.5){for(const n of['lo','mid','hi'])rgb(n,11,15,12);rect(R.x-10,R.y-9-g*g*500,R.w+20,4)}
+    paint();mesh(v,this.vb,this.ib,this.count);
+    for(const n of['lo','mid','hi'])rgb(n,11,15,12);const w=Math.min(12,nx*.4+6);for(let i=0;i<=this.clips;i++){const when=this.top[Math.round(i*nx/this.clips)][3],h=when?Math.max(0,t-when):0;if(h<.3)rect(R.x+i*R.w/this.clips-w/2,R.y-10-h*260,w,w*1.6)}}
+  get gone(){if(!this.fall)return false;if(still)return true;let m=1e9;for(let k=0;k<=this.nx;k++)m=Math.min(m,this.y[k]);return m>stage.clientHeight+20||t-this.fall>3}}
+
+const box=(el,pad=0)=>{const s=stage.getBoundingClientRect(),r=el.getBoundingClientRect();return{x:r.left-s.left-pad,y:r.top-s.top-pad,w:r.width+pad*2,h:r.height+pad*2}};
+const words=()=>{const a=box(site.parts.h1,room(14)),r=document.createRange();r.selectNodeContents(site.parts.h1);const b=r.getBoundingClientRect();a.w=Math.min(a.w,b.right-stage.getBoundingClientRect().left-a.x+22);return a};
+const room=n=>innerWidth<760?n*.4:n,places={Type:()=>box(site.parts.p,room(12)),Headline:words,Picture:()=>box(site.parts.pic,room(14)),Button:()=>box(site.parts.btn,room(10))};
+function hang(){const d=Math.min(devicePixelRatio,2),W=stage.clientWidth,H=stage.clientHeight;cv.width=W*d;cv.height=H*d;gl.viewport(0,0,W*d,H*d);gl.uniform2f(U('s'),W,H);const s=W<760?.8:1;
+  for(const k in cloths)delete cloths[k];
+  for(const k in places)if(!(k in picked)){const r=places[k]();cloths[k]=new Cloth(r,k==='Button'?6:9*s,k==='Button'?8:15*s,k==='Button'?14:13);const g=tags[k];Object.assign(g.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'})}
+  if(!('Colors'in picked))cloths.Colors=new Cloth({x:-46,y:15,w:W+92,h:H+10},12*s,28*s,9);
+  if(still)frame()}
+const tags={};for(const k in places){const b=tags[k]=document.createElement('button');b.className='tag';b.textContent={Type:'Type',Headline:'Headline',Picture:'Picture',Button:'Button'}[k];b.setAttribute('aria-label','Choose the '+k.toLowerCase());b.onclick=()=>open(k);stage.append(b)}
+function frame(){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);for(const k of['Type','Headline','Picture','Button','Colors']){const c=cloths[k];if(!c)continue;c.draw();if(c.gone){delete cloths[k];if(k==='Colors')show()}}}
+const show=()=>{for(const g in tags)if(!(g in picked))tags[g].classList.add('on')};
+let last=0,left=0;const tick=now=>{requestAnimationFrame(tick);left=Math.min(.05,left+(now-last)/1000);last=now;let n=0;while(!still&&left>1/60&&n++<3){left-=1/60;t+=1/60;for(const k in cloths)if(k==='Colors'||!cloths.Colors||cloths.Colors.fall)cloths[k].step(1/60)}ptr.vx*=.86;ptr.vy*=.86;if(Object.keys(cloths).length||n)frame()};
+addEventListener('pointermove',e=>{const s=stage.getBoundingClientRect(),x=e.clientX-s.left,y=e.clientY-s.top;if(ptr.x>-900){ptr.vx+=(x-ptr.x)*.5;ptr.vy+=(y-ptr.y)*.5}ptr.x=x;ptr.y=y});
+
+const say={Colors:'There is your page. Now lift the rest.',Type:'Good. That voice carries.',Headline:'That is how your first line arrives.',Picture:'Move the mouse over it.',Background:'Quiet or loud, you can change it later.',Button:'Press it, it presses back.'};
+function pick(k,i){const first=!(k in picked);picked[k]=i;site.set(k,i);
+  if(k==='Colors'){const was=blue;blue=SETS.Colors[i][0]==='Paddy';document.body.classList.toggle('blue',blue);if(first){cloths.Colors?.drop();for(const[n,w]of[...document.querySelectorAll('#hello span')].entries())w.animate([{transform:'none'},{transform:`translateY(${innerHeight*1.15}px) rotate(${(n%2?1:-1)*(5+n*3)}deg)`}],{duration:still?1:720,delay:still?0:60+n*24,easing:'cubic-bezier(.5,0,.85,.55)',fill:'forwards'});if(!cloths.Colors)show()}
+    if(blue&&!was&&SLOTS.some(s=>!(s in picked)))return render('Your page is green, so the cloth went blue. Film crews do the same.')}
+  else if(first&&cloths[k]){cloths[k].drop();tags[k].classList.remove('on')}
+  const n=SLOTS.filter(s=>!(s in picked)).length;render(first?(n?say[k]+` ${n} still ${blue?'blue':'green'}.`:`Nothing ${blue?'blue':'green'} left. Ready to go live.`):'')}
+function open(k){slot=k;render()}
+function render(text){if(text)$('#guide').textContent=text;
+  $('#slots').innerHTML=SLOTS.map(s=>`<button role="tab" data-s="${s}" aria-selected="${s===slot}" class="${s in picked?'':'todo'}"><b>${s}</b><span>${s in picked?SETS[s][picked[s]][0]:'Choose'}</span></button>`).join('');
+  $('#options').setAttribute('aria-label',slot);$('#options').innerHTML=SETS[slot].map((o,i)=>`<button data-i="${i}" aria-pressed="${picked[slot]===i}"><span class="box">${thumb(slot,i)}</span><em>${o[0]}</em></button>`).join('')}
+$('#slots').onclick=e=>{const b=e.target.closest('button');if(b){open(b.dataset.s);$(`#slots [data-s=${b.dataset.s}]`).focus()}};
+$('#options').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.i;pick(slot,i);$(`#options [data-i="${i}"]`).focus({preventScroll:true})}};
+// Pointing at a choice lifts the cloth, or tries it on if the cloth is already down
+let trying=-1;$('#options').onpointerover=e=>{const b=e.target.closest('button');if(!b||e.pointerType==='touch')return;const i=+b.dataset.i;if(trying===i)return;trying=i;site.set(slot,i,slot in picked&&picked[slot]===i);if(cloths[slot]){cloths[slot].lift=true;tags[slot]?.classList.add('up')}};
+$('#options').onpointerleave=()=>{if(trying<0)return;trying=-1;tags[slot]?.classList.remove('up');if(cloths[slot]&&!cloths[slot].fall)cloths[slot].lift=false;site.set(slot,picked[slot]??0,true)};
+$('#live').onclick=()=>render('In the real thing, this downloads your finished site.');
+for(const el of document.querySelectorAll('#hello>*'))el.innerHTML=el.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' ');
+render();hang();requestAnimationFrame(tick);document.fonts.ready.then(()=>{if(!Object.values(cloths).some(c=>c.fall))hang()});let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(hang,150)});
+</script></body></html>
