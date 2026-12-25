@@ -15,8 +15,8 @@ function picsOf(site){const out=new Map(),add=(v,size='')=>{if(v&&out.get(v)!=='
 
 // The page inside the builder: effects come when they are chosen, everything is marked so it can be pointed at
 function previewHTML(site,src){return`<!doctype html><html lang="en" style="${esc(varsCSS(site))}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(site.name)}</title>
-<link rel="stylesheet" href="${esc(fontsURL(site.type))}"><style>${SITE_CSS}</style><style>${moveCSS(Object.keys(MOVES))}html.dragging [data-move],html.dragging [data-move]>*{animation-play-state:paused!important}</style><style id="tools"></style></head><body>${bodyHTML(site,{edit:true,src})}
-<script>${pastel}\nwindow.fetchFx=id=>{const s=parent.fxSource(id);return s&&(0,eval)('('+s+')')};window.GR=pastel({},{},true);window.ownMoves=${ownMoves};ownMoves();frameElement?.dispatchEvent(new Event('ready'));</script></body></html>`}
+<link rel="stylesheet" href="${esc(fontsURL(site.type))}"><style>${SITE_CSS}\n${FILM_CSS}</style><style>${moveCSS(Object.keys(MOVES))}html.dragging [data-move],html.dragging [data-move]>*{animation-play-state:paused!important}</style><style id="tools"></style></head><body>${bodyHTML(site,{edit:true,src})}
+<script>${pastel}\nwindow.fetchFx=id=>{const s=parent.fxSource(id);return s&&(0,eval)('('+s+')')};window.GR=pastel({},{},true);window.ownMoves=${ownMoves};ownMoves();window.ownVideos=${ownVideos};ownVideos(true);frameElement?.dispatchEvent(new Event('ready'));</script></body></html>`}
 
 // The finished page
 function siteFiles(site,{fonts,src}){const ids=chosen(site),cls=ids.map(i=>`fx-${i} g-${FX[i].g}`).join(' '),set=setFor(site),picks=Object.fromEntries(GROUPS.filter(g=>FX[site.fx[g]]).map(g=>[g,site.fx[g]]));
@@ -39,5 +39,5 @@ ${bodyHTML(site,{src})}
 <script src="script.js" onerror="document.documentElement.className=''"></script>
 </body>
 </html>
-`,'style.css':`${fonts||`@import url('${fontsURL(site.type)}');`}\n:root{${varsCSS(site)}}\n${SITE_CSS}\n${ids.map(fxCSS).join('\n')}\n${moveCSS(movesOf(site))}\n`,
-  'script.js':`// Made with Pastel. Only the effects this site uses are in here.\n${pastel}\npastel(${fxJS(ids)},${JSON.stringify(picks)});\n${movesOf(site).length?`(${ownMoves})();\n`:''}`}}
+`,'style.css':`${fonts||`@import url('${fontsURL(site.type)}');`}\n:root{${varsCSS(site)}}\n${SITE_CSS}\n${hasFilm(site)?FILM_CSS+'\n':''}${ids.map(fxCSS).join('\n')}\n${moveCSS(movesOf(site))}\n`,
+  'script.js':`// Made with Pastel. Only the effects this site uses are in here.\n${pastel}\npastel(${fxJS(ids)},${JSON.stringify(picks)});\n${movesOf(site).length?`(${ownMoves})();\n`:''}${hasFilm(site)?`(${ownVideos})();\n`:''}`}}

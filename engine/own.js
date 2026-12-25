@@ -4,7 +4,7 @@
 const colorOf=c=>HEX.test(c)?c:Object.hasOwn(SHAPE_COLORS,c||'')?SHAPE_COLORS[c][1]:'';
 const ON={soft:'var(--onsoft)',band:'var(--onband)',ink:'var(--bg)'};
 // On a button the color goes behind the words, and the words stay readable
-const skinCSS=(o,kind)=>{const c=colorOf(o?.color);return!c||kind==='pic'||kind==='shape'?'':kind!=='button'?`color:${c}`:o.color==='accent'?'':`--a:${c};--on:${ON[o.color]||readable(c,'#ffffff','#101010')}`};
+const skinCSS=(o,kind)=>{const c=colorOf(o?.color);return!c||['pic','shape','video'].includes(kind)?'':kind!=='button'?`color:${c}`:o.color==='accent'?'':`--a:${c};--on:${ON[o.color]||readable(c,'#ffffff','#101010')}`};
 const moveOf=o=>Object.hasOwn(MOVES,o?.move||'')?` data-move="${o.move}"`:'';
 
 // [name, when it plays, how, first frame or whole loop]
