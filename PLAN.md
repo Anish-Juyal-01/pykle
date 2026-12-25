@@ -8,7 +8,7 @@ Open `index.html` with a double-click. Everything runs in the browser.
 
 **Choose every color, effect and animation on your own page, then download the finished website as files you keep.**
 
-Called Greenroom until 25 December 2026, then Pickle and Pickly for a few hours (Design Pickle already sells web design). The room, mirror and curtain on the front page come from that name.
+Called Greenroom until 25 December 2026, then Pickle and Pickly for a few hours (Design Pickle already sells web design). The room, mirror and curtain on the front page come from that name. It was Pykle until 26 December 2026.
 
 ## Who it is for
 
@@ -109,6 +109,7 @@ Contact buttons open email, WhatsApp or a link. A form that stores messages need
 - `engine/` makes the site: colors, pictures, sections, effects, the page itself, the guide and the zip. The preview and the download use the same code.
 - `app/` is Pastel itself: the live page, the list and the front page.
 - `engine/own.js`: one thing by itself. "Color and animation" under anything selected gives that picture, those words, that button or that shape its own color (pictures: any of the 60 sets) and one of 18 animations. Kept as `color` and `move` next to its place, for pictures as `flower/turn/set`. The menu, the gallery and moving words follow the whole site.
+- `engine/film.js` and `app/film.js`: videos. An uploaded mp4, webm or GIF (30 MB at most) is `clip:<id>.<kind>` anywhere a picture can be, or `film` on a section for a moving background; ids start with s (has sound) or m (silent). The files live in the browser's database (IndexedDB `pastel`), never in the saved site, and unused ones are cleared when the page opens. A YouTube or Vimeo link is an added thing of kind `video`; nothing but its still picture loads until somebody presses play. From a folder YouTube refuses to play inside a page, so there it opens by itself. The download has the files in `videos/`, and Pastel opens that whole zip again. Ripple, Pixels, Dissolve and X-ray leave videos alone. `node tests/browser.mjs film` checks it all.
 - `pics/` holds the pictures. `node tools/render.mjs` makes them again from `tools/objects.js`.
 - `node tools/serve.mjs 5200` runs a small local server for the tests.
 - `node tests/check.mjs` takes a few seconds. `node tests/browser.mjs effects` (or `phone`, `calm`, `flow`, `files`) uses real Chrome. All 1001 take long in one go: run parts at the same time, `effects 5200 1/24` to `24/24`, about six at once.
@@ -119,7 +120,7 @@ Contact buttons open email, WhatsApp or a link. A form that stores messages need
 - **Too many effects make ugly sites.** That is the guide's whole job, and why few options show at a time.
 - **Borrowed code.** We take ideas, never code, from libraries that forbid it.
 - **Lost work.** Drafts live in the browser, which people clear. The download can always be opened again.
-- **The name.** I found no website builder called Pastel. Spotify had an audio app with this name for a while. The short domains I checked are taken, so we start on a free address. Trademarks are not checked.
+- **The name.** Pastel (usepastel.com) is a feedback tool for web designers, close to this field. Sort that out before launching under the name.
 
 ## When to stop
 
