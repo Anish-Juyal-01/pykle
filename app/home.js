@@ -11,10 +11,10 @@ function leave(){if(view==='home')return;hold(null);const from=stage.getBounding
 addEventListener('popstate',()=>{setOnly(location.hash==='#all-effects');if(location.hash==='#build'){if(view==='home'){const s=kept();if(s)setSite(s);enter()}}else if(view!=='home')leave()});
 act.undo=()=>undo();act.redo=()=>undo(false);
 act.visit=()=>{stopEdit();hold(null);mark(null);glide(()=>{mode='visit';document.body.dataset.mode='visit';$('.back').hidden=false});PG.document.documentElement.classList.add('trying');PG.scrollTo({top:0,behavior:'instant'});const o=site.fx.opening;if(o)PG.GR.use('opening',o);PG.focus()};
-act.edit=()=>{glide(()=>{mode='edit';document.body.dataset.mode='edit';$('.back').hidden=true});PG.document.documentElement.classList.remove('trying')};
+act.edit=()=>{glide(()=>{mode='edit';document.body.dataset.mode='edit';$('.back').hidden=true});PG.document.documentElement.classList.remove('trying');stopFilms()};
 // A random mix that the guide has no complaints about
 act.surprise=()=>{const any=a=>a[Math.random()*a.length|0];change(s=>{for(const x of s.sections)delete x.edge;for(let i=0;i<60;i++){s.colors=any(Object.keys(COLORS).filter(k=>k!==site.colors||i>9));s.type=any(Object.keys(TYPES));s.corners=any(Object.keys(CORNERS));for(const g of GROUPS)s.fx[g]=Math.random()<({cursor:.4,opening:.6,scroll:.75,edge:.4,line:.25,count:.2}[g]??.88)?any(groupOf(g)):'';if(!hasSection(s,'gallery'))s.fx.gallery='';if(GROUPS.filter(g=>FX[s.fx[g]]?.star).length<3&&!guide(s).length)break}});settled().then(()=>{PG.scrollTo({top:0,behavior:CALM?'instant':'smooth'});sweep()})};
-act.open=()=>$('#pick-site').click();$('#pick-site').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const s=openSite(await f.text());setSite(s);say('Welcome back, '+s.name+'.');enter()}catch(x){say(x.message)}});
+act.open=()=>$('#pick-site').click();$('#pick-site').addEventListener('change',async e=>{const L=[...e.target.files];e.target.value='';if(!L.length)return;try{const{s,gone}=await readSaved(L);setSite(s);say(gone?`Welcome back, ${s.name}. ${gone===1?'One video is':gone+' videos are'} missing. Open the whole zip you downloaded to get ${gone===1?'it':'them'} back.`:'Welcome back, '+s.name+'.');enter()}catch(x){say(x.message)}});
 act.resume=()=>{const s=kept();if(s){setSite(s);enter()}};act.close=()=>$('#done').close();
 // Starting with nothing, or with an outline
 act.scratch=()=>{const s=kept();$('#scratch .todo').textContent=s?`This takes the place of ${s.name}, which this browser is keeping for you. Download it first if you still want it.`:'';$('#scratch').showModal()};act.noScratch=()=>$('#scratch').close();act.pickDesign=()=>{act.noScratch();$('#designs').scrollIntoView()};act.openSaved=()=>{act.noScratch();act.open()};
@@ -69,5 +69,6 @@ function home(){look=clone(site);const s=kept(),b=$('[data-do=resume]');b.hidden
 $$('.count').forEach(e=>e.textContent=Object.keys(FX).length);$('.dots').innerHTML='<i class="on"></i>'+'<i></i>'.repeat(5);hang(0);$('.posters').addEventListener('scroll',dots,{passive:true});
 {const f=document.createElement('link');f.rel='stylesheet';f.href=fontsURL(...Object.keys(TYPES)).replace('&display=swap','&display=swap&text=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz');document.head.append(f)}
 const first=startSite('product');first.colors='lychee';first.fx.scroll='';site=first;look=clone(first);ROOT.style.cssText=varsCSS(site);
+try{dropClips(localStorage.getItem('pastel')||'')}catch{}
 const back=location.hash==='#build'&&kept();if(back)site=back;show(back?'build':'home');place();refresh();sync().then(()=>{if(!back)home()});if(location.hash==='#all-effects')setOnly(true);
 addEventListener('resize',()=>{place();measure()});document.fonts.ready.then(()=>{place();measure()});measure();

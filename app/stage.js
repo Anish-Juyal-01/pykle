@@ -17,13 +17,13 @@ function glide(change,from=stage.getBoundingClientRect(),ms=800){change();place(
 /* ---------- making the page match the choices ---------- */
 const owned={},ownURL=(s,v)=>{const d=s.own?.[v.slice(4)];if(!d)return'';return owned[d]||=URL.createObjectURL(new Blob([Uint8Array.from(atob(d.split(',')[1]),c=>c.charCodeAt(0))],{type:d.slice(5,d.indexOf(';'))}))};
 // With `first`, only the opening's pictures: enough to show the page, recolor() brings the rest
-async function pictures(s,first){const set=setFor(s),map={};await Promise.all(picsOf(first?{...s,sections:s.sections.slice(0,1)}:s).map(async([v,z])=>{map[v]=v.startsWith('own:')?ownURL(s,v):(await paintOf(v,set,z)).url}));return v=>map[v]||''}
+async function pictures(s,first){const set=setFor(s),map={};const all=picsOf(s),top=first&&new Set(picsOf({...s,sections:s.sections.slice(0,1)}).map(p=>p[0]));await Promise.all(all.filter(([v])=>!top||top.has(v)||isMine(v)).map(async([v,z])=>{map[v]=isClip(v)?await clipURL(v):isMine(v)?ownURL(s,v):(await paintOf(v,set,z)).url}));return v=>map[v]||''}
 const fontIn=async(doc,type)=>{const u=fontsURL(type),t=TYPES[type];if(![...doc.querySelectorAll('link')].some(l=>l.href===u||l.getAttribute('href')===u)){const l=doc.createElement('link');l.rel='stylesheet';l.href=u;const on=new Promise(r=>{l.onload=l.onerror=r});doc.head.append(l);await Promise.race([on,rest(3000)])}await Promise.race([Promise.all([doc.fonts.load(`${t[2]} 40px "${t[1]}"`),doc.fonts.load(`400 16px "${t[4]}"`)]),rest(3000)]).catch(()=>{})};
 const room=makeRoom($('#room'));
 // 0 for most computers, 1 when frames keep coming late, 2 when there is no graphics chip to draw with
 let slowNow=room&&!room.soft?0:2;
 const wear=s=>{room?.colors(setFor(s));wearLower(s);ROOT.style.cssText=varsCSS(s);paintSkies();$('meta[name=theme-color]').content=setFor(s).c;thumb(s)};
-let thumbN=0;async function thumb(s){const n=++thumbN,v=s.sections.map(x=>x.pic||x.pics?.[0]||x.items?.[0]?.pic).find(v=>v&&!v.startsWith('own:'))||'flower';const{url}=await paintOf(v,setFor(s),'s');if(n===thumbN)ROOT.style.setProperty('--thumb',`url(${url})`)}
+let thumbN=0;async function thumb(s){const n=++thumbN,v=s.sections.map(x=>x.pic||x.pics?.[0]||x.items?.[0]?.pic).find(v=>v&&!isMine(v))||'flower';const{url}=await paintOf(v,setFor(s),'s');if(n===thumbN)ROOT.style.setProperty('--thumb',`url(${url})`)}
 // New colors open in a circle from the middle of the page. Pictures in view are ready before it starts, the rest follow.
 // The page can't be clicked while a circle opens, so only one runs at a time and never when a page is merely filling in.
 let recolorN=0,opening=false;async function recolor(s,before,go=()=>{}){const n=++recolorN,set=setFor(s),d=PG.document,H=PG.innerHeight,all=[...d.querySelectorAll('img[data-src]')].filter(im=>!im.dataset.src.startsWith('own:')),near=all.filter(im=>{const r=im.getBoundingClientRect();return r.bottom>-80&&r.top<H+80&&r.width});
@@ -41,9 +41,9 @@ async function apply(b){const a=shown;
   const body=!same([a.name,a.sections,a.own],[b.name,b.sections,b.own]),cols=!same(a.colors,b.colors),type=a.type!==b.type,GR=PG.GR;
   if(type)await Promise.all([fontIn(PG.document,b.type),fontIn(document,b.type)]);const src=body?await pictures(b,fresh):null,rest1=fresh&&body;
   const dye=()=>{PG.document.documentElement.style.cssText=varsCSS(b)},onlyColor=cols&&!body;if(onlyColor){await recolor(b,dye,()=>wear(b));shown=b}else{shown=b;wear(b);dye()}
-  if(body){const html=PG.document.documentElement,y=PG.scrollY,t=PG.document.createElement('template');t.innerHTML=bodyHTML(b,{edit:true,src});GR.stopAll();recolorN++;PG.document.body.querySelector('.nav').replaceWith(t.content.querySelector('.nav'));PG.document.body.querySelector('main').replaceWith(t.content.querySelector('main'));
-    if(fresh){PG.scrollTo({top:0,behavior:'instant'});GR.start(b.fx,['opening']);PG.ownMoves()}else{html.classList.add('still');GR.start(b.fx,['opening'],true);PG.scrollTo({top:y,behavior:'instant'});PG.ownMoves(true);setTimeout(()=>html.classList.remove('still'),160)}fresh=false;if(rest1)recolor(b)}
-  else{for(const g of GROUPS)if(a.fx[g]!==b.fx[g])GR.use(g,b.fx[g])}
+  if(body){const html=PG.document.documentElement,y=PG.scrollY,t=PG.document.createElement('template');t.innerHTML=bodyHTML(b,{edit:true,src});const reels=[...PG.document.querySelectorAll('main video.im')];for(const v of t.content.querySelectorAll('video.im')){const i=reels.findIndex(r=>r.getAttribute('src')===v.getAttribute('src'));if(i>=0)v.replaceWith(reels.splice(i,1)[0])}GR.stopAll();recolorN++;PG.document.body.querySelector('.nav').replaceWith(t.content.querySelector('.nav'));PG.document.body.querySelector('main').replaceWith(t.content.querySelector('main'));
+    if(fresh){PG.scrollTo({top:0,behavior:'instant'});GR.start(b.fx,['opening']);PG.ownMoves()}else{html.classList.add('still');GR.start(b.fx,['opening'],true);PG.scrollTo({top:y,behavior:'instant'});PG.ownMoves(true);setTimeout(()=>html.classList.remove('still'),160)}PG.ownVideos(true);fresh=false;if(rest1)recolor(b)}
+  else{for(const g of GROUPS)if(a.fx[g]!==b.fx[g])GR.use(g,b.fx[g]);PG.ownVideos(true)}
   if(type)[60,400,900].forEach(ms=>setTimeout(()=>GR.fit(),ms));if(cols&&body)GR.redraw()}
 
 /* ---------- changing, undoing, keeping ---------- */
@@ -59,7 +59,7 @@ let sayT;function say(t){const o=$('.toast');o.textContent=t;o.classList.add('on
 const NAMES={'.btn':'Button','.nav':'Menu','.gal':'Gallery'};
 function partAt(t){if(!t?.closest)return null;const nav=t.closest('.nav'),txt=t.closest('[data-t]'),pic=t.closest('[data-pic]'),btn=t.closest('.btn'),sec=t.closest('[data-id]');
   if(nav)return{k:'menu',el:txt||nav,txt,name:txt?'Menu words':'Menu'};if(btn)return{k:'button',el:btn,txt,sec,name:'Button'};if(pic)return{k:'picture',el:pic,sec,name:'Picture'};
-  if(t.closest('[data-add]')&&!txt)return{k:'shape',el:t.closest('[data-add]'),sec,name:'Shape'};
+  if(t.closest('[data-add]')&&!txt)return{k:'shape',el:t.closest('[data-add]'),sec,name:t.closest('.ad-video')?'Video':'Shape'};
   if(txt)return{k:txt.classList.contains('title')?'headline':'text',el:txt,txt,sec,name:txt.classList.contains('title')?'Headline':'Words'};if(t.closest('.gal'))return{k:'gallery',el:t.closest('.gal'),sec,name:'Gallery'};if(sec)return{k:'section',el:sec,sec,name:SECTIONS[sectionOf(sec)?.kind]?.name||'Section'};return null}
 const sectionOf=e=>site.sections.find(s=>s.id===e?.dataset.id);
 let marked=null;function mark(p){marked=p;const b=$('.box');if(!p||!p.el.isConnected){b.classList.remove('on');return}const r=p.el.getBoundingClientRect(),W0=stage.clientWidth,H0=stage.clientHeight,x=Math.max(3,r.left*scale-5),y=Math.max(3,r.top*scale-5),x2=Math.min(W0-3,r.right*scale+5),y2=Math.min(H0-3,r.bottom*scale+5);if(x2<=x||y2<=y){b.classList.remove('on');return}

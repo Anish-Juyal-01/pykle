@@ -5,7 +5,7 @@ const wall=$('#wall'),strips=$('.strips'),field=$('.hues'),lens=$('.lens');
 let wallFam='All',mood='light',mixed=null,wallBusy=false;
 const setCSS=s=>ROLES.map(r=>`--${'w'+r}:${s[r]}`).join(';');
 const miniPage=()=>`<span class="mini-page"><span class="mp-top"><b>${esc(site.name)}</b><i></i><i></i><i></i></span><span class="mp-words">Hello in<br><em></em></span><span class="mp-go">Press me</span><img alt=""></span>`;
-const heroOf=s=>s.sections.map(x=>x.pic||x.pics?.[0]).find(v=>v&&!v.startsWith('own:'))||'umbrella';
+const heroOf=s=>s.sections.map(x=>x.pic||x.pics?.[0]).find(v=>v&&!isMine(v))||'umbrella';
 let wearN=0;async function dressMini(box,set){const n=++wearN,im=$('img',box);await rest(70);if(n!==wearN)return;const{url}=await paintOf(heroOf(site),set,'s');if(n===wearN&&im.isConnected){im.src=url;box.classList.add('dressed')}}
 
 function drawWall(){const ids=wallFam==='All'?Object.values(COLOR_FAMS).flat():COLOR_FAMS[wallFam]||[],mix=wallFam==='Mix';
