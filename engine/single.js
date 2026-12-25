@@ -1,5 +1,5 @@
 'use strict';
-// One effect, packed for a website that was not made with Pykle: a single script that finds the right parts of the page by itself, and a page that shows it working.
+// One effect, packed for a website that was not made with Pastel: a single script that finds the right parts of the page by itself, and a page that shows it working.
 // What each kind looks for when the script tag does not say
 const SINGLE_ON={headline:'h1, h2',button:'button, .button',picture:'img',scroll:'section',gallery:'.gallery',menu:'nav',background:'',cursor:'',opening:''};
 // Rules from the site's own styles that only talk about these classes
@@ -31,13 +31,13 @@ function singleSetup(g,on,base,colors){const D=document,root=D.documentElement,a
 const ownNames=s=>s.replace(/--(?=(page|text|main|onmain|soft|onsoft|band|onband|darka|ondarka|banda|onbanda|softa|onsofta|ink|bg|a|on|r|rb|line|lh|pad|ease|out|spring|case|fh|fw|ft|fb|fs|gbg|gfg)\b(?!-))/g,'--gr-').replaceAll("'--'+n","'--gr-'+n");
 function singleScript(id,site){const f=FX[id],g=slotOf(f.g),s=setFor(site),v=toneVars(s),colors=['main','onmain','soft','onsoft','band','onband'].map(k=>v[k]),spring=/--spring:(linear\([^;]*\))/.exec(SITE_CSS)[1];
   const base=':root{--ease:cubic-bezier(.2,.8,.2,1);--out:cubic-bezier(.16,1,.3,1);--spring:'+spring+';--case:none;--ft:0;--fw:700;--fh:inherit;--fb:inherit;--rb:99px}\n'+SINGLE_CSS[g](),fx=`{${[f.calm&&'calm:1',`css:${JSON.stringify(fxCSS(id))}`,fxRun(f)].filter(Boolean).join(',')}}`;
-  return`// ${f.name}, made with Pykle. ${f.say}.
+  return`// ${f.name}, made with Pastel. ${f.say}.
 // Add it just before </body>:   <script src="${slug(f.name)}.js"${SINGLE_ON[g]?` data-on="${SINGLE_ON[g]}"`:''}></script>
 (()=>{const me=document.currentScript,on=me?.dataset.on||${JSON.stringify(SINGLE_ON[g])},colors=${JSON.stringify(colors)};(me?.dataset.colors||'').split(',').forEach((c,i)=>{if(c.trim())colors[i*2]=c.trim()});
 const base=${JSON.stringify(ownNames(base))};
 ${ownNames(singleSetup.toString())}
-${ownNames(pykle.toString())}
-const go=()=>{singleSetup(${JSON.stringify(g)},on,base,colors);pykle({${id}:${ownNames(fx)}},{${g}:${JSON.stringify(id)}})};
+${ownNames(pastel.toString())}
+const go=()=>{singleSetup(${JSON.stringify(g)},on,base,colors);pastel({${id}:${ownNames(fx)}},{${g}:${JSON.stringify(id)}})};
 document.readyState==='complete'?go():addEventListener('load',go)})();
 `}
 // A small finished page, so people see the effect before they touch their own site
@@ -91,13 +91,13 @@ ${SINGLE_HELP[slotOf(f.g)]} To choose something else, name it the way you would 
    ${tag(` data-on="${f.g==='gallery'?'#photos':f.g==='menu'?'header nav':'.special'}"`)}
 `:''}
 Colors
-It reads the paper and text color from your page. The three extra colors come from Pykle. To use your own:
+It reads the paper and text color from your page. The three extra colors come from Pastel. To use your own:
 
    ${tag(' data-colors="#c41a3a,#f5d5d2,#2c7153"')}
 
 Good to know
 - People who turn off motion on their device get a calm version, or none.
 - Inside your page it adds class names such as title, btn, pic and sec. If your styles already use those names, check that nothing changed.
-- Use one Pykle effect of each kind on a page.
+- Use one Pastel effect of each kind on a page.
 `}}
 const packSingle=(id,site)=>zip(Object.entries(singleFiles(id,site)));

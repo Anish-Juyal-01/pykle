@@ -84,7 +84,7 @@ closeBy(demoBox,on=>{const was=fxSeen;fxSeen=on&&view==='home';if(fxSeen&&!was)w
 
 drawEffects();drawEffects();
 
-/* ---------- a lighter Pykle for a computer that is busy ---------- */
+/* ---------- a lighter Pastel for a computer that is busy ---------- */
 // Counts frames for a second now and then. Two bad seconds in a row, and everything that is only decoration stops, and the pages shown inside draw less often and less sharp. Downloaded sites are not touched
 let slowRuns=0;function goLight(){slowNow||=1;ROOT.classList.add('light');for(const w of[PG,demoW])if(w){w.slow=slowNow;w.dispatchEvent(new Event('resize'))}for(const f of flies){clearTimeout(f.wait);f.run?.cancel()}}
 function watchSpeed(){if(ROOT.classList.contains('light'))return;if(document.hidden||performance.now()<9000){setTimeout(watchSpeed,3000);return}

@@ -50,9 +50,9 @@ async function apply(b){const a=shown;
 function change(f,{quiet}={}){onN++;onNow=null;const was=JSON.stringify(site);f(site);if(JSON.stringify(site)===was)return false;past.push(was);if(past.length>100)past.shift();ahead=[];keep();if(!quiet)sync();refresh();return true}
 function undo(back=true){const from=back?past:ahead,to=back?ahead:past;if(!from.length)return;stopEdit();to.push(JSON.stringify(site));site=JSON.parse(from.pop());keep();sync();refresh()}
 // Sites and hearts kept under the earlier names move over once, the newest first
-for(const old of['pickly','pickle','greenroom'])for(const k of['','-hearts'])try{const v=localStorage.getItem(old+k);if(v!==null){if(localStorage.getItem('pykle'+k)===null)localStorage.setItem('pykle'+k,v);localStorage.removeItem(old+k)}}catch{}
-let warned=false;function keep(){try{localStorage.setItem('pykle',JSON.stringify(site))}catch{if(!warned)say('This browser is out of space, so your work is no longer saved here. Download your site to keep it.');warned=true}}
-function kept(){try{const t=localStorage.getItem('pykle');return t?openSite(t):null}catch{return null}}
+for(const old of['pykle','pickly','pickle','greenroom'])for(const k of['','-hearts'])try{const v=localStorage.getItem(old+k);if(v!==null){if(localStorage.getItem('pastel'+k)===null)localStorage.setItem('pastel'+k,v);localStorage.removeItem(old+k)}}catch{}
+let warned=false;function keep(){try{localStorage.setItem('pastel',JSON.stringify(site))}catch{if(!warned)say('This browser is out of space, so your work is no longer saved here. Download your site to keep it.');warned=true}}
+function kept(){try{const t=localStorage.getItem('pastel');return t?openSite(t):null}catch{return null}}
 let sayT;function say(t){const o=$('.toast');o.textContent=t;o.classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>o.classList.remove('on'),4200)}
 
 /* ---------- pointing at the page ---------- */

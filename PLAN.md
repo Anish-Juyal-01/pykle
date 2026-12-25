@@ -1,4 +1,4 @@
-# Pykle: version 1
+# Pastel: version 1
 
 *Status, 23 December 2026: built and working on this computer. Left to do: three friends try it, then put it online.*
 
@@ -40,9 +40,9 @@ The page is the tool. Your real website sits on the right, one plain list on the
 3. **Choose.** Every choice plays right away on your own page. Undo goes back 100 steps. "Surprise me" makes a random mix that still works together.
 4. **Make it yours.** Type straight onto the page, swap any picture, use your own photos, add, move and remove sections.
 5. **Listen to the guide, or don't.** It speaks up when something will not work and offers a one-click fix.
-6. **Download.** A folder with `index.html`, `style.css`, `script.js`, the fonts, your pictures and short steps for putting it online for free. Only the effects you chose are inside. `pykle.json` lets you open the site again later.
+6. **Download.** A folder with `index.html`, `style.css`, `script.js`, the fonts, your pictures and short steps for putting it online for free. Only the effects you chose are inside. `pastel.json` lets you open the site again later.
 
-Pykle's own room takes on the colors of the site you are making.
+Pastel's own room takes on the colors of the site you are making.
 
 ## What you can choose
 
@@ -65,7 +65,7 @@ Pykle's own room takes on the colors of the site you are making.
 
 Sections, with the number of designs: opening (6), Moving words (2), What you offer (3), Gallery (2), Your story (2), How it works (2), What people say (2), Prices (2), Questions (2), Contact (2), Last line (2).
 
-40 3D pictures come with it. Each was modeled and rendered for Pykle, and takes on any color set.
+40 3D pictures come with it. Each was modeled and rendered for Pastel, and takes on any color set.
 
 ### Every effect passes the same check
 
@@ -107,7 +107,7 @@ Contact buttons open email, WhatsApp or a link. A form that stores messages need
 ## For whoever works on it
 
 - `engine/` makes the site: colors, pictures, sections, effects, the page itself, the guide and the zip. The preview and the download use the same code.
-- `app/` is Pykle itself: the live page, the list and the front page.
+- `app/` is Pastel itself: the live page, the list and the front page.
 - `engine/own.js`: one thing by itself. "Color and animation" under anything selected gives that picture, those words, that button or that shape its own color (pictures: any of the 60 sets) and one of 18 animations. Kept as `color` and `move` next to its place, for pictures as `flower/turn/set`. The menu, the gallery and moving words follow the whole site.
 - `pics/` holds the pictures. `node tools/render.mjs` makes them again from `tools/objects.js`.
 - `node tools/serve.mjs 5200` runs a small local server for the tests.
@@ -119,7 +119,7 @@ Contact buttons open email, WhatsApp or a link. A form that stores messages need
 - **Too many effects make ugly sites.** That is the guide's whole job, and why few options show at a time.
 - **Borrowed code.** We take ideas, never code, from libraries that forbid it.
 - **Lost work.** Drafts live in the browser, which people clear. The download can always be opened again.
-- **The name.** I found no website builder called Pykle. Spotify had an audio app with this name for a while. The short domains I checked are taken, so we start on a free address. Trademarks are not checked.
+- **The name.** I found no website builder called Pastel. Spotify had an audio app with this name for a while. The short domains I checked are taken, so we start on a free address. Trademarks are not checked.
 
 ## When to stop
 

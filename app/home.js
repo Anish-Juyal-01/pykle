@@ -6,7 +6,7 @@ async function enter(from,shot){restTop(false);const y=scrollY;stopDemo();if(sho
   const move=glide(()=>{show('build');if(location.hash!=='#build')history.pushState(null,'','#build')},from);openNow=openNow||'colors';refresh();sync();await Promise.all([move,settled()]);if(shot){const c=$('.cover');c.classList.add('off');await rest(CALM?0:520);c.hidden=true}homeY=y}
 let homeY=0;act.home=()=>{stopEdit();history.pushState(null,'',location.pathname+location.search);leave()};
 function leave(){if(view==='home')return;hold(null);const from=stage.getBoundingClientRect();glide(()=>{show('home');size='wide';scrollTo({top:0,behavior:'instant'})},from);
-  // Pykle goes back to its own colors. The visitor's site waits behind "Keep going", unless this browser could not save it
+  // Pastel goes back to its own colors. The visitor's site waits behind "Keep going", unless this browser could not save it
   if(!warned){setSite(clone(first),true);sync()}home()}
 addEventListener('popstate',()=>{setOnly(location.hash==='#all-effects');if(location.hash==='#build'){if(view==='home'){const s=kept();if(s)setSite(s);enter()}}else if(view!=='home')leave()});
 act.undo=()=>undo();act.redo=()=>undo(false);

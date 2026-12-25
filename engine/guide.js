@@ -22,8 +22,8 @@ function dimWords(site){const v=toneVars(setFor(site)),T={page:[v.page,v.text,v.
 function blanks(site){const t=JSON.stringify(site.sections),b=[];if(/you@example\.com/.test(t))b.push('your email');if(/12 Example Street/.test(t))b.push('your address');if(/000 000 0000/.test(t))b.push('your phone number');if(/https:\/\/example\.com/.test(t))b.push('your ticket link');if(/Put a question people|Put a real customer|Their name, their town|Put your (dates|parking)/.test(t))b.push('the lines that start with “Put”');if(/Say the one thing people should|The first reason|Say why you started, in one/.test(t))b.push('the example words');return b}
 
 // Opens a saved site. The file may have been changed by anyone, so only known values get through.
-function openSite(text){let j;try{j=JSON.parse(text)}catch{throw Error('That file is not a Pykle site. Look for pykle.json in your download.')}
-  if(!j||j.v!==1||!Array.isArray(j.sections)||!j.sections.length)throw Error('That file is not a Pykle site. Look for pykle.json in your download.');
+function openSite(text){let j;try{j=JSON.parse(text)}catch{throw Error('That file is not a Pastel site. Look for pastel.json in your download.')}
+  if(!j||j.v!==1||!Array.isArray(j.sections)||!j.sections.length)throw Error('That file is not a Pastel site. Look for pastel.json in your download.');
   const str=(v,n=600)=>typeof v==='string'?v.slice(0,n):'',base=startSite(Object.hasOwn(STARTS,j.kind)?j.kind:'product'),own={};
   for(const[k,v]of Object.entries(j.own||{}).slice(0,60))if(/^[\w-]{1,24}$/.test(k)&&typeof v==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v))own[k]=v;
   const pic=v=>{if(typeof v!=='string')return'';if(v.startsWith('own:'))return Object.hasOwn(own,v.slice(4))?v:'';const[a,b]=v.split('/');if(!Object.hasOwn(PICTURES,a))return'';const c=v.split('/')[2]||'',t=/^[1-3]$/.test(b)?b:'';return a+(Object.hasOwn(COLORS,c)?`/${t||0}/${c}`:t?'/'+t:'')};

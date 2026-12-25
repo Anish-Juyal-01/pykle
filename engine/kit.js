@@ -1,13 +1,13 @@
 'use strict';
 // Runs a site's effects. This same function is what goes into every downloaded script.js.
-function pykle(FX,picks={},edit=false){
+function pastel(FX,picks={},edit=false){
   const D=document,root=D.documentElement,calm=matchMedia('(prefers-reduced-motion: reduce)').matches,touch=matchMedia('(hover: none)').matches;
   const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,all=(s,el=D)=>[...el.querySelectorAll(s)];
   // One pointer and one scroll reading, shared by everything. With no mouse, the pointer wanders slowly by itself.
   const P={x:innerWidth*.6,y:innerHeight*.4,sx:innerWidth*.6,sy:innerHeight*.4,vx:0,vy:0,idle:true},S={y:scrollY,v:0},jobs=new Set(),stills=new Set();
   let raf=0,last=0,seenAt=0;const point=e=>{const p=e.touches?.[0]||e;P.x=p.clientX;P.y=p.clientY;P.idle=false;seenAt=performance.now()};
   addEventListener('pointermove',point,{passive:true});addEventListener('touchmove',point,{passive:true});
-  // easy: how small the page is shown inside Pykle. There every other frame of a fast screen is left out, so the browser can rest. A finished site has no easy and runs at full speed
+  // easy: how small the page is shown inside Pastel. There every other frame of a fast screen is left out, so the browser can rest. A finished site has no easy and runs at full speed
   const next=()=>{raf=self.easy<1||self.slow?setTimeout(()=>requestAnimationFrame(beat),[7,26,70][self.slow||0]):requestAnimationFrame(beat)};
   const beat=now=>{if(self.hush){raf=setTimeout(()=>requestAnimationFrame(beat),100);return}const dt=Math.min(.05,(now-last)/1000)||.016,t=now/1000;last=now;if(P.idle||(touch&&now-seenAt>2500)){P.x=innerWidth*(.5+.32*Math.sin(t*.37));P.y=innerHeight*(.45+.25*Math.sin(t*.53+1))}
     const e=1-Math.exp(-dt*8),px=P.sx,py=P.sy;P.sx=mix(P.sx,P.x,e);P.sy=mix(P.sy,P.y,e);P.vx=(P.sx-px)/dt;P.vy=(P.sy-py)/dt;S.v=mix(S.v,(scrollY-S.y)/dt,1-Math.exp(-dt*7));S.y=scrollY;
